@@ -11,9 +11,9 @@ We have pricing recommendations, insights into our past year of pricing changes,
 
 **TLDR;**
 
-- **Are we priced right across our portfolio?** We are recommending testing some slight changes to several categories, but we're not too far off.
+- **Are we priced right across our portfolio?** We are recommending testing some slight changes to several categories, but we're not too far off. Specific recommendations listed in next section.
 - **What happens to sales volume when we change the price of SKUs?** Sales volume will likely decrease if you increase the price of a SKU, but profit may increase depending on the margin.
-- **What happened to Irongate IPA 6-pack last spring when we dropped the price $1.50?** Irongate IPA weekly units dropped by 17%, revenue dropped by 11%, Lager did not pick up the slack (in the Twin Cities market).
+- **What happened to Irongate IPA 6-pack last spring when we raised the price $1.50?** There was a $0.62 price drop promo for the 4th of July followed by a $1.26 price increase the next week. After this increase, Irongate IPA weekly units sold dropped by 17%, weekly revenue dropped by 11%, Lager did not appear to pick up the slack (in the Twin Cities market at least).
 - **Are customers switching to another product or going to competitors when prices change?** We do not have insight into competitor sales, and did not see sales increase on one product given the price change from another.
 - **How does demand vary by season and promotions?** Some SKUs are seasonal, like the Pumpkin Ale which excels in the fall; promotions are only useful for their price drop, the excitment of a promotion does not increase sales beyond the price drop.
 - **Which products are sensitive to price changes and how sensitive are they?** Our most sensitive product categories are Amber, Wheat, IPA, Lager, and Mixed. Stout is somewhat sensitive. Sour & THC are not sensitive. Dropping the price by 5% could increase unit sales by 8%-10% on the sensitive products.
