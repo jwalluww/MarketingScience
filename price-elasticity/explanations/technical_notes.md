@@ -1,24 +1,26 @@
 # Technical Notes: Kettlerock Price Elasticity Modeling Decisions
 *Prepared for: Data Science Manager Review*
 
-> How to use this outline: each section has a prompt in a blockquote. Replace it with your writing. Tables are pre-filled with current results where I have them, mark anything stale.
-
 ## The Question and Why Elasticity
 
-> Fill in: the business question (what happens to demand and revenue if price moves), why a log-log demand model (the coefficient is the elasticity), and why Bayesian for the final model (partial pooling for thin-data SKUs, honest uncertainty). 3 to 4 sentences.
+The original question from Mara is essentially - are we priced right across our portfolio of SKUs? She also wanted to know how price changes impacted sales, substitutions, competition, and how events like promos and season impact sales as well. Price elasticity estimates how demand changes due to price movements, so this was the obvious choice for modeling this problem. The traditional price elasticity model uses the coefficient of independent variable price to determine it's effect on the dependent variable sales, and we can log both of these so it's interpreted as the percent change in price on the percent change on sales. We tested several types of elasticity models and landed on a Bayesian model due to the partial pooling for categories which helps SKUs with less data, and the uncertainty that helps with determining our confidence for each products price change.
 
 ## The Data
 
-> Fill in: grain (SKU x region x week), 22 SKUs, 3 regions, 104 weeks, 8 categories. Then the traps built in, since they shaped every modeling choice:
-> - Seasonal SKUs entering and leaving the assortment
-> - Amber with a declining price trend, THC with a rising one
-> - One flat-price SKU (almost no price variation)
-> - Competitor (Hawkstone) prices only for IPA, Lager, Stout
-> - Synthetic, so cleaner than real life
->
-> Also state the within-SKU price variation fact: only 2.5% of price variance is within a SKU x region, and the within-entity correlation of price with promo is -0.42. This is the single most important fact for why everything is hard.
+SKU x region x week
+22 SKUs, 3 regions, 104 weeks, 8 categories
+
+Interesting findings...
+- Seasonal SKUs enter and leave the assortment throughout the year
+- Amber has a declining price trend, THC has a rising one
+- One flat-price SKU (almost no price variation)
+- Our competitor Hawkstone comps only for IPA, Lager, Stout
+
+We found only 2.5% of price variance is within a SKU x region, and the within-entity correlation of price with promo is -0.42. This makes the entire analysis more difficult since the variation we can estimate is smaller.
 
 ## Why the Naive Models Failed
+
+The initial model was a pooled OLS model and it gave positive elasticity - it was saying that sales increased and price increased (or vice versa). This is due to our premium SKUs being priced higher and selling more. We added controls and category slopes for the next model but left out SKU effects, so 
 
 > Fill in: M1 gave a POSITIVE elasticity (+0.07) because premium SKUs are priced high and sell more (cross-SKU confounding). M2 added controls and category slopes but still has no SKU effects, so IPA, Lager, Stout and Wheat came out near zero or positive, and Amber hit -7 because price and trend are nearly collinear inside Amber. Include the lesson: a better R-squared (0.68) did not mean a better elasticity.
 
