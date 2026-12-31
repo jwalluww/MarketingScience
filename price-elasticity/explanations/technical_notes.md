@@ -14,15 +14,15 @@ SKU x region x week
 Data notes:
 
 - Seasonal SKUs enter and leave the assortment throughout the year
-- Amber has a declining price trend, THC has a rising one
-- One flat-price SKU (almost no price variation)
+- Amber has a declining price trend, THC has a rising price trend
+- The Kettlerock Lager 6-pack has almost no price variation
 - Our competitor Hawkstone comps only for IPA, Lager, Stout
 
-We found only 2.5% of price variance is within a SKU x region, and the within-entity correlation of price with promo is -0.42. This makes the entire analysis more difficult since the variation we can estimate is smaller.
+We found only 97.5% of price variance is due to differences in SKU and region. So only 2.5% of price variation is just due to the price of SKUs changing, and the within-entity correlation of price with promo is -0.42. This makes the entire analysis more difficult since the variation we can estimate outside of these three factors is smaller.
 
-## Why the Naive Models Failed
+## Our initial naive model and why it failed
 
-The initial model was a pooled OLS model and it gave positive elasticity. It was saying that sales and price moved together, so as price would increase, sales would increase as well (or vice versa). This is due to our premium SKUs being priced higher and selling more. We added controls and category slopes for the next model but left out SKU effects, so IPA, Lager, Stout, and Wheat came out near zero or position, and Amber dropped to -7 since price and trend are nearly collinear with Amber. Just because the r-squared increased, the elasticity didn't improve.
+The initial model was a pooled OLS model and it gave a positive elasticity, saying that sales and price moved together, so as price increases, sales increases as well (or vice versa). This is due to our premium SKUs being priced higher and selling more, a common thing. We added controls and category slopes for the next model but left out SKU effects, so IPA, Lager, Stout, and Wheat came out near zero or position, and Amber dropped to -7 since price and trend are nearly collinear with Amber. Just because the r-squared increased, the elasticity didn't improve. We then found that 97.5% of our price variation amongst SKUs was due to the regions and price differences between SKUs, so our 3rd model was fixed effects using SKU x Region entities to model the final 2.5% of price variation. This model passed the sniff test of negative elasticities and reasonable confidence intervals. At this point we felt we had something good and reliable, but wanted to keep searching in case there was something better out there.
 
 ## The Modeling Ladder
 
@@ -30,27 +30,21 @@ Each model fixes a specific problem from the model before it.
 
 | Model | What it adds | Problem it addresses | What I expect to see |
 |---|---|---|---|
-| M1 Pooled OLS | Nothing, log-log baseline | None, it is the strawman | Wrong sign |
-| M2 OLS + controls, by category | Season, promo, region, trend, category slopes | Omitted controls | Better, still biased |
-| M3 Fixed effects, SKU x region | Entity intercepts | Between-SKU confounding | Sensible negatives |
-| M4 2SLS, Hawkstone instrument | Instrumented price | Price responding to demand | Close to M3, wider CIs |
-| M5 GAM, by category | Flexible price curve | Is elasticity constant? | Mostly straight lines |
-| M6 Double ML, by category | ML nuisance models | Nonlinear confounding | Unstable where price tracks trend |
+| M1 Pooled OLS | Nothing, log-log baseline | None, it's our baseline | Positive Elasticity |
+| M2 OLS + controls, by category | Season, promo, region, trend, category slopes | Omitted controls | Mostly negative slopes, maybe some positive and still off |
+| M3 Fixed effects, SKU x region | Entity intercepts | Between-SKU/Region confounding | Sensible negative elasticities |
+| M4 2SLS, Hawkstone instrument | Instrumented price | Price responding to demand | Close to M3, perhaps wider CIs, but only for a few categories |
+| M5 GAM, by category | Flexible price curve | Is elasticity constant? | Mostly straight lines for our use case |
+| M6 Double ML, by category | ML nuisance models | Nonlinear confounding | Unstable where price tracks trend, which we know it does in several of our categories. |
 | M7 Hierarchical Bayes, by SKU | Partial pooling + uncertainty | Thin data per SKU | Agrees with M3, honest intervals |
 
 We inititally tested pooled OLS to just get a baseline, which we knew was going to be wrong. We wanted to test several models and show the improvement as we improved the models. The ask for for SKU-level modeling, but there was too much noise at the SKU level and we were more confident in our category-level modeling. We switched back to SKU-level modeling for Hierarchical Bayesian model since we can used shared aspects of the SKUS within categories.
 
-For M2 we added controls which fixed the sign, but the model still had issues. Then we moved to fixed effects, which we initially hypothesized to be the best model, since we knew there were discrepancies by region. This model performed well according to our expectations. The next model used our competitor Hawkstone as an instrument and used 2SLS as the model type. We knew that it was not going to be our official model, because we could only estimate a few categories here, but it performed similartly to fixed effects. Model 5 was GAM, which could estimate non-linear effects, and it picked up some non-linear effects and performed well. The next model was Double ML, since the price changes were not random, this could pick up that confounding aspect. It didn't perform as well. The final model was Hierarchical Bayesian, which helped with partial pooling and uncertainty. The model agreed with the fixed effects model but added some additional features, so we went with it.
+For M2 we added controls which fixed the sign, but the model still had issues. Then we moved to fixed effects, which we initially hypothesized to be the best model, since we knew there were discrepancies by SKU and region. This model performed well according to our expectations. The next model used our competitor Hawkstone as an instrument and used 2SLS as the model type. Despite sharing input costs like barley, aluminum, and freight with Hawkstone, we knew that it was not going to be our official model, because we could only estimate a few categories here, but it performed similartly to fixed effects. Model 5 was GAM, which could estimate non-linear effects, and it picked up some non-linear effects and performed well, but most of what we have are straight lines. The next model was Double ML, since the price changes were not random, this could pick up that confounding aspect. It didn't perform as well due to price trending with time. The final model was Hierarchical Bayesian, which helped with partial pooling and uncertainty. The model agreed with the fixed effects model but added some additional features like uncertainty and SKU-level estimates, so we went with it.
 
-## Identification: Where the Signal Comes From
+## The Amber and THC Issues
 
-- Fixed Effects -> Variation within each entity, like demeaning.
-- Instrument -> Hawkstone as an instrumental variable. First stage (IPA 94, Lager 78, Stout 113) and the row-level vs category-week correlation distinction (r about 0.1 vs 0.6 to 0.9) and why the category-week one is the right check. We beleive Hawkstone acts as a good instrument because of shared input costs (barley, aluminum, freight).
-- HC3 standard errors for OLS, entity-clustered for the panel (66 clusters), robust for per-category 2SLS because there are only 6 to 15 clusters per category.
-
-## Amber and THC: The Hard Cases
-
-For Amber and THC are moving in opposite directions and demand is not responding to price, it's responding to time. If you control for trend, there is basically no movement in demand from price fluctuations. If we look at the models, the estimates move wildly. THC saw estimates as high as 0 and as low as -11. We kept them in the model and reported low confidence. These two categories especially need a controlled price test to determine where the price should sit. The declining popularity of Amber and inclining popularity of THC play an important role here and the model cannot precisely find a price. We cannot just drop them from the model because of bad results, we keep them in and explain that they have an identification failure since the instability across models is apparent.
+Amber and THC are moving in opposite directions and demand is not responding to price, it's responding to time. If you control for trend, there is basically no movement in demand from price fluctuations. If we look at the models, the estimates move wildly. THC saw estimates as high as 0 and as low as -11. We kept them in the model and reported low confidence. These two categories especially need a controlled price test to determine where the price should sit. The declining popularity of Amber and inclining popularity of THC play an important role here and the model cannot precisely find a price. We cannot just drop them from the model because of bad results, we keep them in and explain that they have an identification failure since the instability across models is apparent.
 
 ## Results Across Models
 
@@ -68,6 +62,8 @@ Elasticities by category. M1 pooled: +0.072. M7 values are from the first clean 
 | Wheat | +1.29 | -1.76 | n/a | -2.47 | -0.38 (CI spans 0) | -1.83 |
 
 Fixed Effects (M3) and Hierarchical Bayes (M7) are nearly identical on 6 of 8 categories. They disagree on Sour and Wheat, and Lager across GAM/DML. Agreement between models is weak evidence since they share assumptions. See forest-plot figure below:
+
+![alt text](image.png)
 
 ## Model-Specific Notes
 
