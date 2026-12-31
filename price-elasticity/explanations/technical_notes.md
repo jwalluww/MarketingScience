@@ -44,17 +44,13 @@ For M2 we added controls which fixed the sign, but the model still had issues. T
 
 ## Identification: Where the Signal Comes From
 
-> Fill in three short pieces:
-
-> - Fixed effects: what within-entity variation means, in your own words (your demeaning explanation works well here).
-> - The instrument: why Hawkstone, the first-stage F (IPA 94, Lager 78, Stout 113), and the row-level vs category-week correlation distinction (r about 0.1 vs 0.6 to 0.9) and why the category-week one is the right check.
-> - **Be upfront:** Hawkstone prices were generated to track Kettlerock's own prices, so relevance is strong by construction and exclusion is assumed, not demonstrated. In real data the argument is shared input costs (barley, aluminum, freight).
->
-> Also a line on standard errors: HC3 for OLS, entity-clustered for the panel (66 clusters), robust for per-category 2SLS because there are only 6 to 15 clusters per category.
+- Fixed Effects -> Variation within each entity, like demeaning.
+- Instrument -> Hawkstone as an instrumental variable. First stage (IPA 94, Lager 78, Stout 113) and the row-level vs category-week correlation distinction (r about 0.1 vs 0.6 to 0.9) and why the category-week one is the right check. We beleive Hawkstone acts as a good instrument because of shared input costs (barley, aluminum, freight).
+- HC3 standard errors for OLS, entity-clustered for the panel (66 clusters), robust for per-category 2SLS because there are only 6 to 15 clusters per category.
 
 ## Amber and THC: The Hard Cases
 
-> Fill in: price is nearly a function of time for both, so after controlling trend there is almost no independent price variation. Show the evidence: the estimates swing across models (Amber -2.2 to -5.5, THC 0 to -11) and DML falls apart. State your decision: keep them in the fit, report them as low-confidence, recommend a controlled price test. Explain why dropping them for "bad results" would not be defensible, and what the defensible reason would be (identification failure, shown by cross-model instability).
+For Amber and THC are moving in opposite directions and demand is not responding to price, it's responding to time. If you control for trend, there is basically no movement in demand from price fluctuations. If we look at the models, the estimates move wildly. THC saw estimates as high as 0 and as low as -11. We kept them in the model and reported low confidence. These two categories especially need a controlled price test to determine where the price should sit. The declining popularity of Amber and inclining popularity of THC play an important role here and the model cannot precisely find a price. We cannot just drop them from the model because of bad results, we keep them in and explain that they have an identification failure since the instability across models is apparent.
 
 ## Results Across Models
 
@@ -71,48 +67,38 @@ Elasticities by category. M1 pooled: +0.072. M7 values are from the first clean 
 | THC | -0.28 | -0.14 | n/a | +0.00 | -10.98 | -0.75 |
 | Wheat | +1.29 | -1.76 | n/a | -2.47 | -0.38 (CI spans 0) | -1.83 |
 
-> Fill in: where the models agree (M3 and M7 nearly identical on 6 of 8), where they disagree (Sour, Wheat, Lager across GAM/DML), and what you make of it. Remember: agreement between models is weak evidence, they share assumptions. Add the forest-plot figure here.
+Fixed Effects (M3) and Hierarchical Bayes (M7) are nearly identical on 6 of 8 categories. They disagree on Sour and Wheat, and Lager across GAM/DML. Agreement between models is weak evidence since they share assumptions. See forest-plot figure below:
 
 ## Model-Specific Notes
 
-> Fill in a short paragraph each, only the surprising parts:
-
-> - **Fixed effects:** the original pooled slope (+0.43) was a specification problem, fixed by category slopes plus Amber/THC trends (Spec A vs week effects in Spec B agree). `is_promo` went to about 0 once price slopes were right, promos work through price in this data.
-> - **2SLS:** the by-category version, not the pooled -1.45. First-stage F as a gate, not a result.
-> - **GAM:** used as a linearity check. Mostly straight lines, the bumps with upward slopes are noise or SKU composition on the x-axis. No CI on the average elasticity.
-> - **Double ML:** the `X` vs `W` bug (controls passed as heterogeneity features), the missing entity controls, and why it still fails on Amber/THC.
+- **Fixed effects:** the original pooled slope (+0.43) was a specification problem, fixed by category slopes plus Amber/THC trends (Spec A vs week effects in Spec B agree). `is_promo` went to about 0 once price slopes were right, promos work through price in this data.
+- **2SLS:** the by-category version, not the pooled -1.45. First-stage F as a gate, not a result.
+- **GAM:** used as a linearity check. Mostly straight lines, the bumps with upward slopes are noise or SKU composition on the x-axis. No CI on the average elasticity.
+- **Double ML:** the `X` vs `W` bug (controls passed as heterogeneity features), the missing entity controls, and why it still fails on Amber/THC.
 
 ## The Hierarchical Bayes Model
 
-> Fill in: the structure in plain terms.
+- SKU elasticities partially pooled to a category mean (non-centered), prior -1.5 with sd 0.5
+- SKU x region intercepts (same as M3), category-specific trends, season effects (sum-to-zero)
+- Centered log-price and trend for sampling
 
-> - SKU elasticities partially pooled to a category mean (non-centered), prior -1.5 with sd 0.5
-> - SKU x region intercepts (same as M3), category-specific trends, season effects (sum-to-zero)
-> - Centered log-price and trend for sampling
->
-> Then the sampling story, it is a good one: first run had 12 divergences and max-treedepth hits (uncentered predictors, missing structure), second run had 1 divergence but R-hat 1.02 on `alpha` and `gamma_season` (non-identified offset between intercepts and season effects), fixed with `ZeroSumNormal`. Include the final diagnostics table (divergences, max R-hat, min ESS).
->
-> Note the prior's pull: THC and Amber shrink toward -1.5. Say which numbers are partly prior.
+Then the sampling story, it is a good one: first run had 12 divergences and max-treedepth hits (uncentered predictors, missing structure), second run had 1 divergence but R-hat 1.02 on `alpha` and `gamma_season` (non-identified offset between intercepts and season effects), fixed with `ZeroSumNormal`. Include the final diagnostics table (divergences, max R-hat, min ESS). Note the prior's pull: THC and Amber shrink toward -1.5. Say which numbers are partly prior.
 
 ## Validation
 
-Five checks. Fill in each with what you did and what you found.
+Five checks:
 
-> - **Convergence:** R-hat, ESS, divergences, trace plots.
-> - **Posterior predictive check:** does simulated log-units cover the observed data, overall and for Amber/THC specifically?
-> - **Time-based holdout:** train on the first ~90 weeks, predict the last ~14. RMSE and interval coverage (does the 90% interval cover about 90%?) for M3 vs M7.
-> - **Prior sensitivity:** rerun with a wider elasticity prior (sd 1.0) and a different mean. Which categories move? (Expect THC and Amber.)
-> - **Cross-model triangulation:** the comparison table above, summarized as agreement rate.
->
-> Optional capstone: open the ground-truth file only at the end and check parameter recovery. Decide whether to include it, since a real project would not have it.
+- **Convergence:** R-hat, ESS, divergences, trace plots.
+- **Posterior predictive check:** does simulated log-units cover the observed data, overall and for Amber/THC specifically?
+- **Time-based holdout:** train on the first ~90 weeks, predict the last ~14. RMSE and interval coverage (does the 90% interval cover about 90%?) for M3 vs M7.
+- **Prior sensitivity:** rerun with a wider elasticity prior (sd 1.0) and a different mean. Which categories move? (Expect THC and Amber.)
+- **Cross-model triangulation:** the comparison table above, summarized as agreement rate.
 
 ## The Revenue Simulator
 
-> Fill in: how it works and its assumptions.
->
-> Core relationship: revenue change from a price change of `p` (as a decimal, 0.05 = +5%) with elasticity `e` is `(1 + p)^(1 + e) - 1`. Here `e` is the category elasticity, `1 + p` is the new price relative to the old one, and the exponent `1 + e` combines the price effect (+1) with the volume effect (`e`). When `e` is below -1 the exponent is negative, so raising price loses revenue.
->
-> Say that it samples `e` from the posterior so every scenario has a range, not a point. State the limit: only trust moves inside the price range we have seen (roughly +/-10%), because within-SKU variation is small. Add 2 to 3 example scenarios and a chart.
+Revenue change from a price change of `p` (as a decimal, 0.05 = +5%) with elasticity `e` is `(1 + p)^(1 + e) - 1`. Here `e` is the category elasticity, `1 + p` is the new price relative to the old one, and the exponent `1 + e` combines the price effect (+1) with the volume effect (`e`). When `e` is below -1 the exponent is negative, so raising price loses revenue.
+
+It samples `e` from the posterior so every scenario has a range, not a point. State the limit: only trust moves inside the price range we have seen (roughly +/-10%), because within-SKU variation is small. Add 2 to 3 example scenarios and a chart.
 
 ## Category-level Modeling Choice
 
@@ -144,6 +130,6 @@ To get this into production moving forward, here are my advised next steps:
 1. Build a data pipeline for these features (weekly sales, competitor prices, etc.) and monitor them using a dashboard for changes to ensure consistency
 2. Productionalize the model and score daily
 3. Use dashboard to track price recommendations and fluctuations to ensure we are not listening to noise
-4. Create a price recommendation revenue & profit simulator like I have in this notebook
+4. Create a price recommendation revenue and profit simulator like I have in this notebook
 5. Monitor actuals vs predictions for model drift per SKU
 6. Refit the model quarterly using posterior distribution as next quarters prior; refit more frequently if model drifts
